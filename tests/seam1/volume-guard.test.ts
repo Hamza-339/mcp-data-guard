@@ -97,4 +97,19 @@ describe('Volume guard (cap + cursor pagination) over the MCP stdio boundary (Se
     },
     15000,
   );
+
+  it(
+    'rejects an empty-string cursor rather than silently treating it as "no cursor"',
+    async () => {
+      const result = await guard.client.callTool({
+        name: 'list_orders',
+        arguments: { cursor: '' },
+      });
+
+      expect(result.isError).toBeTruthy();
+      const [content] = result.content as Array<{ type: string; text: string }>;
+      expect(content!.text).not.toMatch(/SELECT|postgres|stack|\.ts:\d/i);
+    },
+    15000,
+  );
 });

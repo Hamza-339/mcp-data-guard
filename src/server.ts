@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { actionRegistry } from './actions/registry.js';
 import { createAuditWriter, type AuditOutcome } from './audit/writer.js';
-import type { QueryExecutor } from './db/pool.js';
+import type { GuardConnection, QueryExecutor } from './db/pool.js';
 import type { Policy } from './policy/loader.js';
 import type { Principal } from './principal.js';
 
@@ -9,7 +9,7 @@ import type { Principal } from './principal.js';
 const DENIAL_MESSAGE = 'Not permitted for your scope.';
 
 export interface GuardServerDeps {
-  readonly db: QueryExecutor;
+  readonly db: GuardConnection;
   /** The distinct insert-only audit role's connection (ADR-0002), never `db`. */
   readonly auditDb: QueryExecutor;
   readonly principal: Principal;
@@ -54,7 +54,7 @@ export function createGuardServer({ db, auditDb, principal, policy }: GuardServe
         }
 
         try {
-          const result = await action.run(db, input);
+          const result = await db.withPrincipalTransaction((tx) => action.run(tx, input));
           await writeAuditEntry('allowed', rowCountOf(result));
           return {
             content: [{ type: 'text' as const, text: JSON.stringify(result) }],
