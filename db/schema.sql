@@ -1,5 +1,12 @@
 -- Idempotent: safe to run repeatedly against a persistent Neon test branch,
 -- and once per CI run against a fresh Postgres service container.
+--
+-- Gotcha: GRANTing INSERT on a table with a BIGSERIAL/SERIAL column does not
+-- also grant the inserting role USAGE on that column's backing sequence —
+-- Postgres raises "permission denied for sequence <table>_<col>_seq" on the
+-- very first insert otherwise. Any new insert-capable role needs its own
+-- `GRANT USAGE ON SEQUENCE ...` alongside the table grant (see
+-- data_guard_auditor below for the pattern).
 
 DO $$
 BEGIN

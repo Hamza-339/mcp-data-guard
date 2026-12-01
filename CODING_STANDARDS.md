@@ -4,7 +4,7 @@ Read during **review**, against the diff. These are the security invariants of m
 
 ## Review rules
 
-**The database is the guarantee.** Row visibility and read-only access rest on the least-privilege role and RLS. A security boundary enforced by a predicate in a hand-written Action query — rather than by the role and RLS — is wrong even when it returns the right rows. — `docs/adr/0002-db-enforced-scoping.md`
+**The database is the guarantee.** Row visibility and read-only access rest on the least-privilege role and RLS. A security boundary enforced by a predicate in a hand-written Action query — rather than by the role and RLS — is wrong even when it returns the right rows. Even so, a row-scoped Action query should still carry that predicate itself, for readable intent — dropping it because RLS already covers it leaves the query reading as unscoped even though it isn't. — `docs/adr/0002-db-enforced-scoping.md`
 
 **Denials are non-confirming.** A denied Action, or one whose rows are filtered away, returns a response identical whether or not the record exists. A hidden row and an absent row look the same in every error, count, and message. — spec #2
 
