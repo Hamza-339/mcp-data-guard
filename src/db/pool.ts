@@ -1,4 +1,5 @@
-import { Pool } from 'pg';
+import { Client, Pool } from 'pg';
+import type { Principal } from '../principal.js';
 
 /**
  * The narrow shape Actions depend on, so they never need to import `pg`
@@ -17,14 +18,24 @@ function requireConnectionString(env: Partial<Record<string, string>>, key: stri
 }
 
 /**
- * ADR-0002: connects using the least-privilege read-only role
- * (GUARD_DATABASE_URL), never the administrative credentials used by
- * migrations.
+ * ADR-0002 / #6: a single `Client`, not a `Pool` — one guard process serves
+ * exactly one Principal (ADR-0003), so the per-session Principal context the
+ * RLS policies read via `current_setting('app.principal_id', true)` is set
+ * once, right after connecting, with no race against a pool handing a second
+ * physical connection to a query before that connection got the context.
+ * Connects using the least-privilege read-only role (GUARD_DATABASE_URL),
+ * never the administrative credentials used by migrations.
  */
-export function createPool(env: Partial<Record<'GUARD_DATABASE_URL', string>>): Pool {
-  return new Pool({
+export async function createGuardConnection(
+  env: Partial<Record<'GUARD_DATABASE_URL', string>>,
+  principal: Principal,
+): Promise<QueryExecutor> {
+  const client = new Client({
     connectionString: requireConnectionString(env, 'GUARD_DATABASE_URL', 'a read-only database connection'),
   });
+  await client.connect();
+  await client.query('SELECT set_config($1, $2, false)', ['app.principal_id', principal.id]);
+  return client;
 }
 
 /**

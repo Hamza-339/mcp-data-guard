@@ -1,6 +1,6 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { actionRegistry } from './actions/registry.js';
-import { createAuditPool, createPool } from './db/pool.js';
+import { createAuditPool, createGuardConnection } from './db/pool.js';
 import { DEFAULT_POLICY_PATH, loadPolicyFromFile } from './policy/loader.js';
 import { loadPrincipalFromEnv } from './principal.js';
 import { createGuardServer } from './server.js';
@@ -15,7 +15,8 @@ process.stderr.write(`mcp-data-guard: launched for Principal "${principal.id}" (
 const knownActionNames = new Set(actionRegistry.map((action) => action.name));
 const policy = loadPolicyFromFile(process.env.POLICY_PATH ?? DEFAULT_POLICY_PATH, knownActionNames);
 
-const db = createPool(process.env);
+// #6: sets the per-session Principal context RLS policies read.
+const db = await createGuardConnection(process.env, principal);
 const auditDb = createAuditPool(process.env);
 const server = createGuardServer({ db, auditDb, principal, policy });
 

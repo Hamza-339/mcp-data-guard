@@ -1,6 +1,6 @@
 import { Client as PgClient } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { seedOrders, setUpTestDb, type TestDb } from '../helpers/testDb.js';
+import { seedCustomers, seedOrders, setUpTestDb, type TestDb } from '../helpers/testDb.js';
 import { spawnGuard, type GuardClient } from '../helpers/spawnGuard.js';
 
 interface AuditEntryRow {
@@ -29,6 +29,7 @@ describe('Audit Entries over the MCP stdio boundary (Seam 1, real Postgres)', ()
 
   beforeAll(async () => {
     db = await setUpTestDb();
+    await seedCustomers(db.adminDatabaseUrl, [{ id: 'cust-1', repId: 'alice' }]);
     await seedOrders(db.adminDatabaseUrl, [{ customerId: 'cust-1', status: 'shipped', totalCents: 1999 }]);
     guard = await spawnGuard({
       principalId: 'alice',

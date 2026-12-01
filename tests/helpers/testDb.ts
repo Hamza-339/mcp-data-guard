@@ -32,6 +32,25 @@ export async function setUpTestDb(): Promise<TestDb> {
   };
 }
 
+export interface SeedCustomer {
+  readonly id: string;
+  readonly repId: string;
+}
+
+/** Replaces the customers table's contents with exactly the given rows (#6: rep ownership). */
+export async function seedCustomers(adminDatabaseUrl: string, customers: readonly SeedCustomer[]): Promise<void> {
+  const client = new Client({ connectionString: adminDatabaseUrl });
+  await client.connect();
+  try {
+    await client.query('TRUNCATE customers');
+    for (const customer of customers) {
+      await client.query('INSERT INTO customers (id, rep_id) VALUES ($1, $2)', [customer.id, customer.repId]);
+    }
+  } finally {
+    await client.end();
+  }
+}
+
 export interface SeedOrder {
   readonly customerId: string;
   readonly status: string;

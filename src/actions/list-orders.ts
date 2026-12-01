@@ -29,8 +29,17 @@ export const listOrdersAction: Action<z.infer<typeof ListOrdersInputSchema>> = {
   inputSchema: ListOrdersInputSchema,
 
   async run(db): Promise<OrderRow[]> {
+    // ADR-0002: RLS (db/schema.sql) is the actual guarantee — this predicate
+    // reads the same per-session Principal context RLS does, so it's
+    // redundant by design. It stays for readable intent, not enforcement.
     const result = await db.query<OrderTableRow>(
-      'SELECT id, customer_id, status, total_cents, created_at FROM orders ORDER BY id',
+      `SELECT id, customer_id, status, total_cents, created_at FROM orders
+       WHERE EXISTS (
+         SELECT 1 FROM customers
+         WHERE customers.id = orders.customer_id
+           AND customers.rep_id = current_setting('app.principal_id', true)
+       )
+       ORDER BY id`,
     );
 
     return result.rows.map((row) => ({

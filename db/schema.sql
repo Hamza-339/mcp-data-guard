@@ -21,6 +21,11 @@ BEGIN
 END
 $$;
 
+CREATE TABLE IF NOT EXISTS customers (
+  id TEXT PRIMARY KEY,
+  rep_id TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS orders (
   id BIGSERIAL PRIMARY KEY,
   customer_id TEXT NOT NULL,
@@ -34,6 +39,29 @@ CREATE TABLE IF NOT EXISTS orders (
 GRANT USAGE ON SCHEMA public TO data_guard_reader;
 GRANT SELECT ON orders TO data_guard_reader;
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON orders FROM data_guard_reader;
+GRANT SELECT ON customers TO data_guard_reader;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON customers FROM data_guard_reader;
+
+-- Row-level Scope (#6): visibility is derived from the existing rep_id
+-- relationship on customers, never from config. `app.principal_id` is set
+-- once per connection by the database access layer (ADR-0002); a row a
+-- Principal may not see is filtered the same way a nonexistent row would
+-- be — no error, no distinguishing count.
+ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS customers_visible_to_owning_rep ON customers;
+CREATE POLICY customers_visible_to_owning_rep ON customers
+  USING (rep_id = current_setting('app.principal_id', true));
+
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS orders_visible_to_owning_rep ON orders;
+CREATE POLICY orders_visible_to_owning_rep ON orders
+  USING (
+    EXISTS (
+      SELECT 1 FROM customers
+      WHERE customers.id = orders.customer_id
+        AND customers.rep_id = current_setting('app.principal_id', true)
+    )
+  );
 
 -- Append-only Audit Entry store (#4): records call metadata and arguments,
 -- never the returned rows, so the trail never becomes a second copy of the
