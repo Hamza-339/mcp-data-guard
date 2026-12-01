@@ -74,3 +74,23 @@ export async function seedOrders(adminDatabaseUrl: string, orders: readonly Seed
     await client.end();
   }
 }
+
+/**
+ * Replaces the orders table's contents with `count` rows for one customer,
+ * in a single bulk INSERT (#7's volume-guard tests need a dataset larger
+ * than the per-call cap without many round trips to a remote test database).
+ */
+export async function seedManyOrders(adminDatabaseUrl: string, customerId: string, count: number): Promise<void> {
+  const client = new Client({ connectionString: adminDatabaseUrl });
+  await client.connect();
+  try {
+    await client.query('TRUNCATE orders RESTART IDENTITY');
+    await client.query(
+      `INSERT INTO orders (customer_id, status, total_cents)
+       SELECT $1, 'pending', 100 FROM generate_series(1, $2)`,
+      [customerId, count],
+    );
+  } finally {
+    await client.end();
+  }
+}

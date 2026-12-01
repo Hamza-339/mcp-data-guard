@@ -1,5 +1,6 @@
 import { Client as PgClient } from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { Page } from '../../src/actions/pagination.js';
 import { seedCustomers, seedOrders, setUpTestDb, type TestDb } from '../helpers/testDb.js';
 import { spawnGuard, type GuardClient } from '../helpers/spawnGuard.js';
 
@@ -15,7 +16,7 @@ async function callListOrders(guard: GuardClient): Promise<OrderResult[]> {
   const result = await guard.client.callTool({ name: 'list_orders', arguments: {} });
   expect(result.isError).toBeFalsy();
   const [content] = result.content as Array<{ type: string; text: string }>;
-  return JSON.parse(content!.text) as OrderResult[];
+  return (JSON.parse(content!.text) as Page<OrderResult>).rows;
 }
 
 describe('Row-level Scope via Postgres RLS over the MCP stdio boundary (Seam 1, real Postgres)', () => {
