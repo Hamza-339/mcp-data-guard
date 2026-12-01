@@ -34,12 +34,16 @@ describe('list_orders over the MCP stdio boundary (Seam 1, real Postgres)', () =
 
     expect(result.isError).toBeFalsy();
     const [content] = result.content as Array<{ type: string; text: string }>;
-    const rows = JSON.parse(content!.text);
+    const page = JSON.parse(content!.text);
 
-    expect(rows).toEqual([
-      { id: 1, customerId: 'cust-1', status: 'shipped', totalCents: 1999, createdAt: expect.any(String) },
-      { id: 2, customerId: 'cust-2', status: 'pending', totalCents: 500, createdAt: expect.any(String) },
-    ]);
+    expect(page).toEqual({
+      rows: [
+        { id: 1, customerId: 'cust-1', status: 'shipped', totalCents: 1999, createdAt: expect.any(String) },
+        { id: 2, customerId: 'cust-2', status: 'pending', totalCents: 500, createdAt: expect.any(String) },
+      ],
+      nextCursor: null,
+      truncated: false,
+    });
   });
 
   it('cannot INSERT, UPDATE, DELETE, or run DDL through the guard\'s own connection (least-privilege role)', async () => {

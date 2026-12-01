@@ -18,7 +18,13 @@ export interface GuardServerDeps {
 }
 
 function rowCountOf(result: unknown): number | null {
-  return Array.isArray(result) ? result.length : null;
+  if (Array.isArray(result)) {
+    return result.length;
+  }
+  if (result && typeof result === 'object' && Array.isArray((result as { rows?: unknown }).rows)) {
+    return (result as { rows: unknown[] }).rows.length;
+  }
+  return null;
 }
 
 /**
