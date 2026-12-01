@@ -25,6 +25,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/guard_test
       READER_DB_PASSWORD: ci-test-only-guard-reader-pw
+      AUDITOR_DB_PASSWORD: ci-test-only-guard-auditor-pw
 
     steps:
       - uses: actions/checkout@v4

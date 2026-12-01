@@ -1,5 +1,5 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { createPool } from './db/pool.js';
+import { createAuditPool, createPool } from './db/pool.js';
 import { loadPrincipalFromEnv } from './principal.js';
 import { createGuardServer } from './server.js';
 
@@ -9,6 +9,7 @@ const principal = loadPrincipalFromEnv(process.env);
 process.stderr.write(`mcp-data-guard: launched for Principal "${principal.id}" (role: ${principal.role})\n`);
 
 const db = createPool(process.env);
-const server = createGuardServer({ db });
+const auditDb = createAuditPool(process.env);
+const server = createGuardServer({ db, auditDb, principal });
 
 await server.connect(new StdioServerTransport());
