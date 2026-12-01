@@ -32,7 +32,10 @@ export const listOrdersAction: Action<z.infer<typeof ListOrdersInputSchema>> = {
   inputSchema: ListOrdersInputSchema,
 
   async run(db, input): Promise<Page<OrderRow>> {
-    const afterId = input.cursor ? decodeCursor(input.cursor) : 0;
+    // `input.cursor ? ... : 0` would treat an empty-string cursor the same
+    // as "not provided" (both falsy), bypassing decodeCursor's validation
+    // entirely — check for absence explicitly instead.
+    const afterId = input.cursor !== undefined ? decodeCursor(input.cursor) : 0;
 
     // ADR-0002: RLS (db/schema.sql) is the actual guarantee — this predicate
     // reads the same per-session Principal context RLS does, so it's

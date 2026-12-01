@@ -18,7 +18,14 @@ export function encodeCursor(lastId: number): string {
 }
 
 export function decodeCursor(cursor: string): number {
-  const id = Number(Buffer.from(cursor, 'base64').toString('utf8'));
+  const decoded = Buffer.from(cursor, 'base64').toString('utf8');
+  // `Number('')` (and `Number('  ')`) evaluate to `0`, not `NaN` — without
+  // this check an empty/blank cursor would silently decode as "start over"
+  // instead of being rejected as invalid.
+  if (decoded.trim() === '') {
+    throw new Error('Invalid pagination cursor.');
+  }
+  const id = Number(decoded);
   if (!Number.isInteger(id) || id < 0) {
     throw new Error('Invalid pagination cursor.');
   }

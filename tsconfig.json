@@ -15,5 +15,5 @@
     "noEmit": true,
     "outDir": "dist"
   },
-  "include": ["src", "tests", "db", "eslint-rules", "eslint.config.js"]
+  "include": ["src", "tests", "db", "eval", "eslint-rules", "eslint.config.js"]
 }
