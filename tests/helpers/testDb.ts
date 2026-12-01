@@ -1,10 +1,12 @@
 import { Client } from 'pg';
+import { buildAuditorDatabaseUrl } from '../../db/auditor-role.js';
 import { runMigration } from '../../db/migrate.js';
 import { buildReaderDatabaseUrl } from '../../db/reader-role.js';
 
 export interface TestDb {
   readonly adminDatabaseUrl: string;
   readonly guardDatabaseUrl: string;
+  readonly auditDatabaseUrl: string;
 }
 
 function readRequiredEnv(name: string): string {
@@ -19,12 +21,14 @@ function readRequiredEnv(name: string): string {
 export async function setUpTestDb(): Promise<TestDb> {
   const adminDatabaseUrl = readRequiredEnv('DATABASE_URL');
   const readerPassword = readRequiredEnv('READER_DB_PASSWORD');
+  const auditorPassword = readRequiredEnv('AUDITOR_DB_PASSWORD');
 
-  await runMigration(adminDatabaseUrl, readerPassword);
+  await runMigration(adminDatabaseUrl, readerPassword, auditorPassword);
 
   return {
     adminDatabaseUrl,
     guardDatabaseUrl: buildReaderDatabaseUrl(adminDatabaseUrl, readerPassword),
+    auditDatabaseUrl: buildAuditorDatabaseUrl(adminDatabaseUrl, auditorPassword),
   };
 }
 

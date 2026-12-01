@@ -17,6 +17,7 @@ describe('list_orders over the MCP stdio boundary (Seam 1, real Postgres)', () =
       principalId: 'alice',
       principalRole: 'support',
       guardDatabaseUrl: db.guardDatabaseUrl,
+      auditDatabaseUrl: db.auditDatabaseUrl,
     });
   });
 

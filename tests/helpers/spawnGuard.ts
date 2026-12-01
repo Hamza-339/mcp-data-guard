@@ -9,6 +9,7 @@ export interface SpawnGuardOptions {
   readonly principalId: string;
   readonly principalRole: string;
   readonly guardDatabaseUrl: string;
+  readonly auditDatabaseUrl: string;
 }
 
 export interface GuardClient {
@@ -38,6 +39,7 @@ export async function spawnGuard(options: SpawnGuardOptions): Promise<GuardClien
       PRINCIPAL_ID: options.principalId,
       PRINCIPAL_ROLE: options.principalRole,
       GUARD_DATABASE_URL: options.guardDatabaseUrl,
+      AUDIT_DATABASE_URL: options.auditDatabaseUrl,
     },
   });
 
