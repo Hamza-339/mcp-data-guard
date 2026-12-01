@@ -1,14 +1,20 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { actionRegistry } from './actions/registry.js';
-import { createAuditWriter } from './audit/writer.js';
+import { createAuditWriter, type AuditOutcome } from './audit/writer.js';
 import type { QueryExecutor } from './db/pool.js';
+import type { Policy } from './policy/loader.js';
 import type { Principal } from './principal.js';
+
+/** Spec #5: a denial never confirms or denies whether a matching record exists. */
+const DENIAL_MESSAGE = 'Not permitted for your scope.';
 
 export interface GuardServerDeps {
   readonly db: QueryExecutor;
   /** The distinct insert-only audit role's connection (ADR-0002), never `db`. */
   readonly auditDb: QueryExecutor;
   readonly principal: Principal;
+  /** Role -> Action authorization, loaded once at launch (#5). Fail-closed by construction. */
+  readonly policy: Policy;
 }
 
 function rowCountOf(result: unknown): number | null {
@@ -21,7 +27,7 @@ function rowCountOf(result: unknown): number | null {
  * caller's identity is established once, by the process launch in
  * src/index.ts, never through this server.
  */
-export function createGuardServer({ db, auditDb, principal }: GuardServerDeps): McpServer {
+export function createGuardServer({ db, auditDb, principal, policy }: GuardServerDeps): McpServer {
   const server = new McpServer({ name: 'mcp-data-guard', version: '0.1.0' });
   const auditWriter = createAuditWriter(auditDb);
 
@@ -30,26 +36,25 @@ export function createGuardServer({ db, auditDb, principal }: GuardServerDeps): 
       action.name,
       { inputSchema: action.inputSchema },
       async (input: unknown) => {
+        const writeAuditEntry = (outcome: AuditOutcome, rowCount: number | null) =>
+          auditWriter.write({ principal, actionName: action.name, args: input, outcome, rowCount });
+
+        if (!policy.isActionAllowed(principal.role, action.name)) {
+          await writeAuditEntry('denied', null);
+          return {
+            isError: true,
+            content: [{ type: 'text' as const, text: DENIAL_MESSAGE }],
+          };
+        }
+
         try {
           const result = await action.run(db, input);
-          await auditWriter.write({
-            principal,
-            actionName: action.name,
-            args: input,
-            outcome: 'allowed',
-            rowCount: rowCountOf(result),
-          });
+          await writeAuditEntry('allowed', rowCountOf(result));
           return {
             content: [{ type: 'text' as const, text: JSON.stringify(result) }],
           };
         } catch (error) {
-          await auditWriter.write({
-            principal,
-            actionName: action.name,
-            args: input,
-            outcome: 'error',
-            rowCount: null,
-          });
+          await writeAuditEntry('error', null);
           throw error;
         }
       },
