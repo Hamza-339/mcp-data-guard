@@ -30,9 +30,16 @@ export async function runMigration(
   }
 }
 
+/** `--env-file=.env.demo` loads that file instead of the default `.env`. */
+function resolveEnvFilePath(argv: readonly string[]): string {
+  const flag = argv.find((arg) => arg.startsWith('--env-file='));
+  return flag ? flag.slice('--env-file='.length) : '.env';
+}
+
 async function main(): Promise<void> {
-  if (existsSync('.env')) {
-    process.loadEnvFile('.env');
+  const envFilePath = resolveEnvFilePath(process.argv);
+  if (existsSync(envFilePath)) {
+    process.loadEnvFile(envFilePath);
   }
 
   const adminDatabaseUrl = process.env.DATABASE_URL;
