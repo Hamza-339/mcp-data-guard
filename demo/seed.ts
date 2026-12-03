@@ -4,17 +4,23 @@ import { Client } from 'pg';
 /**
  * Loads realistic sample data for a demo of the guard: two sales reps
  * (one with few orders, one with enough to trigger the #7 pagination cap)
- * and one manager. The manager owns no customers and has no role entry in
- * policy/roles.json, so any Action call for them is denied by policy —
- * that's the "refused action" moment in the demo, not a bug to fix here.
+ * and one support agent. The support agent owns no customers and is mapped
+ * to an empty Action list in policy/roles.json, so any Action call for them
+ * is denied by policy — that's the "refused action" moment in the demo, not
+ * a bug to fix here.
  *
- * Assumes db/schema.sql has already been applied (`npm run migrate`).
+ * Run this against the Neon "demo" branch, never the test database — the
+ * Seam-1 test harness truncates customers/orders on every run and would
+ * wipe this data out from under a live demo.
+ *
+ * Assumes db/schema.sql has already been applied (`npm run migrate`)
+ * against that same demo branch.
  */
 
 const REP_ALICE = 'rep_alice';
 const REP_BOB = 'rep_bob';
-export const DEMO_MANAGER_ID = 'manager_carol';
-export const DEMO_MANAGER_ROLE = 'manager';
+export const DEMO_SUPPORT_AGENT_ID = 'support_agent_dana';
+export const DEMO_SUPPORT_AGENT_ROLE = 'support_agent';
 
 interface SeedCustomer {
   readonly id: string;
@@ -93,7 +99,7 @@ async function main(): Promise<void> {
       'Demo data loaded:',
       `  ${REP_ALICE}: 2 customers, ${aliceOrders.length} orders (fits on one page)`,
       `  ${REP_BOB}: 2 customers, ${bobOrders.length} orders (exceeds the 100-row page cap)`,
-      `  ${DEMO_MANAGER_ID} (role "${DEMO_MANAGER_ROLE}"): no customers, no entry in policy/roles.json`,
+      `  ${DEMO_SUPPORT_AGENT_ID} (role "${DEMO_SUPPORT_AGENT_ROLE}"): no customers, mapped to zero Actions in policy/roles.json`,
       '',
     ].join('\n'),
   );
