@@ -40,12 +40,23 @@ function buildServerIfNeeded(): void {
   }
 }
 
+/**
+ * Claude Desktop's config file location is not the same on every install —
+ * some builds use %LOCALAPPDATA%\Claude-Data\<per-install id>\ rather than
+ * %APPDATA%\Claude\. `CLAUDE_CONFIG_PATH` in .env.demo overrides the
+ * default below for installs that differ from this one.
+ */
 function resolveClaudeDesktopConfigPath(): string {
-  const appData = process.env.APPDATA;
-  if (!appData) {
-    throw new Error('APPDATA is not set; this script expects to run on Windows.');
+  const override = process.env.CLAUDE_CONFIG_PATH;
+  if (override) {
+    return override;
   }
-  return path.join(appData, 'Claude', 'claude_desktop_config.json');
+
+  const localAppData = process.env.LOCALAPPDATA;
+  if (!localAppData) {
+    throw new Error('LOCALAPPDATA is not set; this script expects to run on Windows.');
+  }
+  return path.join(localAppData, 'Claude-Data', 'claude_pzs8sxrjxfjjc', 'claude_desktop_config.json');
 }
 
 interface McpServerEntry {
