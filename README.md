@@ -81,7 +81,13 @@ write-up in `eval/RESULTS.md`.
 
 ## Demo video
 
-_Placeholder — demo video coming soon._
+
+
+https://github.com/user-attachments/assets/f362d46f-7be3-426b-b779-7e102a54ee81
+
+
+
+
 
 ## Quick start
 
