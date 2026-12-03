@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "migrate": "tsx db/migrate.ts",
+    "demo:seed": "tsx demo/seed.ts",
     "start": "tsx src/index.ts",
     "eval": "tsx eval/run.ts"
   },
